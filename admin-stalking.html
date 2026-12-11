@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>스토킹 예방 OX 챌린지 - 관리자</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Malgun Gothic",sans-serif;background:#f1f5f9;color:#222}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;color:#14407a;margin:6px 0}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+button{font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:9px;border:0;background:#1b7a3d;color:#fff;cursor:pointer}
+button.g{background:#fff;color:#1b7a3d;border:2px solid #1b7a3d}
+button.r{background:#fff;color:#d33;border:1px solid #d33;padding:5px 9px;font-size:12px}
+input{padding:10px;font-size:14px;border:2px solid #d3dde8;border-radius:9px;font-family:inherit;min-width:200px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi div{background:#e8f1fb;border-radius:12px;padding:12px;text-align:center;font-size:13px;color:#456}
+.kpi b{display:block;font-size:26px;color:#14407a}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid #e5eaf0;text-align:left;white-space:nowrap}
+th{background:#f5f8fb;position:sticky;top:0}
+.sc{font-weight:800;color:#1b7a3d}
+.scroll{overflow-x:auto}
+#msg{color:#d33;font-size:14px;margin-top:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px){.kpi{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>🛡 스토킹 예방 OX 챌린지 · 관리자</h1><div id="user" style="font-size:13px;color:#667"></div></div>
+
+  <div class="card" id="login">
+    <p>관리자 구글 계정으로 로그인해 주세요.</p>
+    <button id="btnLogin">Google로 로그인</button>
+    <div id="msg"></div>
+  </div>
+
+  <div id="panel" style="display:none">
+    <div class="card kpi">
+      <div><b id="k1">0</b>총 참여 건수</div>
+      <div><b id="k2">0</b>참여자 수(학번 기준)</div>
+      <div><b id="k3">0</b>평균 점수(3점 만점)</div>
+      <div><b id="k4">0</b>만점 비율(%)</div>
+    </div>
+    <div class="card">
+      <div class="bar">
+        <input id="q" placeholder="학과·학번·이름 검색">
+        <button class="g" id="btnReload">새로고침</button>
+        <button id="btnCsv">엑셀(CSV) 내려받기</button>
+        <button class="g" id="btnOut">로그아웃</button>
+      </div>
+      <div class="scroll" style="margin-top:12px;max-height:65vh;overflow:auto">
+        <table><thead><tr><th>#</th><th>참여 시간</th><th>학과(부서)</th><th>학번(사번)</th><th>이름</th><th>점수</th><th>출제 문항</th><th></th></tr></thead>
+        <tbody id="rows"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithPopup,GoogleAuthProvider,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,orderBy,deleteDoc,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAoaC-pn4koX4KJoyTwmCt_HRO7sefjm3U",
+  authDomain: "shu-drug-quiz-7242d.firebaseapp.com",
+  projectId: "shu-drug-quiz-7242d",
+  appId: "1:136799878488:web:9fb1684536ab10140cf92d"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let data=[];
+
+$("btnLogin").onclick=async()=>{ $("msg").textContent="";
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("msg").textContent="로그인 실패: "+e.code}};
+$("btnOut").onclick=()=>signOut(auth);
+$("btnReload").onclick=load;
+$("q").oninput=draw;
+onAuthStateChanged(auth,u=>{
+  $("user").textContent=u?u.email:"";
+  $("login").style.display=u?"none":"block";
+  $("panel").style.display=u?"block":"none";
+  if(u) load();
+});
+const fmt=t=>{if(!t||!t.toDate)return"";const d=t.toDate(),p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+async function load(){
+  try{
+    const s=await getDocs(query(collection(db,"stalking_results"),orderBy("createdAt","desc")));
+    data=s.docs.map(d=>({id:d.id,...d.data()}));
+    draw();
+  }catch(e){
+    $("login").style.display="block"; $("panel").style.display="none";
+    $("msg").textContent="데이터를 불러올 수 없습니다. 관리자로 등록된 계정인지 확인해 주세요. ("+e.code+")";
+  }
+}
+function draw(){
+  const kw=$("q").value.trim().toLowerCase();
+  const list=data.filter(r=>!kw||[r.dept,r.studentId,r.name].join(" ").toLowerCase().includes(kw));
+  $("k1").textContent=data.length;
+  $("k2").textContent=new Set(data.map(r=>r.studentId)).size;
+  const avg=data.length?data.reduce((a,r)=>a+(r.score||0),0)/data.length:0;
+  $("k3").textContent=avg.toFixed(2);
+  $("k4").textContent=data.length?Math.round(data.filter(r=>r.score===r.total).length/data.length*100):0;
+  $("rows").innerHTML=list.map((r,i)=>`<tr><td>${list.length-i}</td><td>${fmt(r.createdAt)}</td><td>${esc(r.dept)}</td><td>${esc(r.studentId)}</td><td>${esc(r.name)}</td>
+    <td class="sc">${r.score}/${r.total}</td><td>${(r.questions||[]).join(", ")}</td><td><button class="r" data-id="${r.id}">삭제</button></td></tr>`).join("");
+  document.querySelectorAll("button.r").forEach(b=>b.onclick=async()=>{
+    if(!confirm("이 참여 기록을 삭제할까요?")) return;
+    await deleteDoc(doc(db,"stalking_results",b.dataset.id)); load();});
+}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("btnCsv").onclick=()=>{
+  const h=["참여시간","학과(부서)","학번(사번)","이름","점수","만점","출제문항"];
+  const rows=data.map(r=>[fmt(r.createdAt),r.dept,r.studentId,r.name,r.score,r.total,(r.questions||[]).join("/")]);
+  const csv=[h,...rows].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download="마약예방OX챌린지_참여현황.csv"; a.click();
+};
+</script>
+</body>
+</html>
