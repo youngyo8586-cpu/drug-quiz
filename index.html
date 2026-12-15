@@ -52,7 +52,7 @@ input[type=text]:focus{outline:0;border-color:var(--blue)}
 .end{text-align:center;margin-top:26px;line-height:1.7}
 .end img{height:110px}
 .end .a{font-weight:700}.end .b{color:var(--green);font-weight:800;font-size:20px}.end .c{font-weight:800;letter-spacing:1px;color:#14407a}.end .d{color:#888;font-size:13px}
-</style>
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.chip{font:inherit;font-weight:700;padding:11px 6px;border:2px solid #cfd8e3;border-radius:10px;background:#fff;color:#1d2b3a;cursor:pointer}.chip.on{background:#6a4bb0;border-color:#6a4bb0;color:#fff}</style>
 </head>
 <body>
 <div class="wrap">
@@ -63,7 +63,7 @@ input[type=text]:focus{outline:0;border-color:var(--blue)}
       <h1>마약 예방 OX 챌린지</h1><div class="sub">삼육보건대학교 학생성공처</div></div>
     <div class="card">
       <div style="text-align:center;font-size:14px;line-height:1.6">OX 문제 <b>3문항</b>을 풀고<br>마약 예방 상식과 도움 받을 수 있는 곳을 확인해 보세요!</div>
-      <label for="dept">학과(부서)</label><input type="text" id="dept" placeholder="예: 간호학과" autocomplete="off">
+      <label for="dept">학과(부서)</label><input type="hidden" id="dept"><div id="deptChips" class="chips"><button type="button" class="chip">간호학과</button><button type="button" class="chip">치위생과</button><button type="button" class="chip">뷰티융합과</button><button type="button" class="chip">사회복지과</button><button type="button" class="chip">아동심리상담과</button><button type="button" class="chip">의료AI융합과</button><button type="button" class="chip">글로벌융합과</button><button type="button" class="chip">글로벌요양서비스과</button><button type="button" class="chip">교직원</button></div>
       <label for="sid">학번(사번)</label><input type="text" id="sid" inputmode="numeric" placeholder="숫자만 입력" autocomplete="off">
       <label for="nm">이름</label><input type="text" id="nm" placeholder="이름" autocomplete="off">
       <div class="consent">
@@ -220,5 +220,5 @@ $("submit").onclick=()=>{
 $("retry").onclick=()=>{begin(); show("s2")};
 initFirebase();
 </script>
-</body>
+<script>document.getElementById("deptChips").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;this.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on")});b.classList.add("on");document.getElementById("dept").value=b.textContent;});</script></body>
 </html>
