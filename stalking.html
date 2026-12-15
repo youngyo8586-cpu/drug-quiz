@@ -125,6 +125,7 @@ input[type=text]:focus{outline:0;border-color:var(--blue)}
       <b>112 · 1366 · 학교 인권센터</b>를 기억하세요.<br>
       상대의 거절을 존중하는 것이 예방의 시작입니다.</div>
     <button class="main sec" id="retry">다시 풀기 (새로운 문제)</button>
+    <button class="main sec" id="home" style="margin-top:8px">처음으로 돌아가기 (다음 참여자)</button>
   </div>
 
   <div class="end">
@@ -224,6 +225,11 @@ $("submit").onclick=()=>{
 $("retry").onclick=()=>{begin(); show("s2")};
 {const el=document.getElementById("rights");
  el.innerHTML = RIGHTS_TEL ? `<b style="font-size:16px"><a href="tel:${RIGHTS_TEL.replace(/[^0-9]/g,"")}" style="color:#14407a;text-decoration:none">${RIGHTS_TEL}</a></b>삼육보건대 인권센터<br>상담` : `<b style="font-size:16px">인권센터</b>삼육보건대학교<br>학생성공처 인권센터`;}
+$("home").onclick=()=>{
+  $("dept").value="";document.querySelectorAll("#deptChips .chip").forEach(x=>x.classList.remove("on"));
+  $("sid").value="";$("nm").value="";$("agree").checked=false;$("err").textContent="";me={};
+  show("s1");window.scrollTo(0,0);
+};
 initFirebase();
 </script>
 <script>document.getElementById("deptChips").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;this.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on")});b.classList.add("on");document.getElementById("dept").value=b.textContent;});</script></body>
